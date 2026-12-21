@@ -11,7 +11,8 @@ disk space. Design: `docs/superpowers/specs/2026-12-21-disk-watch-design.md`.
 - **Stay lightweight.** App under 10 MB, idle memory under 50 MB, idle CPU close to 0%, saved history
   under 5 MB. Missing a limit is a failure, even if the feature works.
 - No third-party packages, no network access.
-- Save only folder sizes, tool names and times: never file names or file contents.
+- Save only folder sizes, tool names and times: never file names or file contents. Browsing shows file
+  names on screen only.
 
 ## Project
 
@@ -28,6 +29,7 @@ No Xcode project. Tests use Swift Testing.
 | `Watcher.swift`                  | One-minute timer that connects the parts above                              |
 | `PanelView.swift`, `App.swift`   | Menu bar item, panel, low-space notification                                |
 | `Wording.swift`                  | Sizes, dates and labels shown to the user                                   |
+| `ItemList.swift`                 | Browsable file and folder list, "Show in Finder"                            |
 | `FullScan.swift`                 | State of the on-demand full scan                                            |
 
 **Decide in `Rules`, act elsewhere**: thresholds and arithmetic stay pure and tested. Anything that

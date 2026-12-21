@@ -4,7 +4,7 @@ A small macOS menu bar app that explains sudden drops in free disk space.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="assets/panel-dark.png">
-  <img src="assets/panel-light.png" width="380" alt="Disk Watch panel: 16.9 GB free, and a 6.2 GB drop explained by the Claude VM, swap and the npm cache">
+  <img src="assets/panel-light.png" width="420" alt="Disk Watch panel: 16.9 GB free, and a 6.2 GB drop explained by the Claude VM, swap and the npm cache">
 </picture>
 
 *Example data.*
@@ -12,6 +12,9 @@ A small macOS menu bar app that explains sudden drops in free disk space.
 It checks free space every minute. When 2 GB or more is lost, it measures a fixed list of AI and
 developer folders and shows what grew, plus which tools were running at the time. It also warns once
 when free space falls below 10 GB.
+
+Open any folder in the lists to see the largest files and folders inside it, as deep as you like, and
+use the folder button to show an item in Finder and clean up yourself.
 
 It only informs: it has no delete function and no network access. It saves folder sizes, tool names and
 times in `~/Library/Application Support/DiskWatch/`.
@@ -46,7 +49,22 @@ Needs Xcode.
 - Sizes are estimates. Copies that share space on disk can be counted twice, and macOS frees deleted
   space gradually.
 
+## Footprint
+
+Measured for 0.1.0 on an Apple silicon Mac with macOS 26:
+
+| | Measured | Limit |
+|---|---|---|
+| App size | 1.4 MB | 10 MB |
+| Memory, after launch / after using the panel | 16 MB / 30 MB | 50 MB |
+| CPU with the panel closed | 0.04% | close to 0% |
+
+The panel's own scans run as separate low-priority `du` processes.
+
 ## Known gaps in 0.1.0
+
+- Not tested on macOS 14 or on an Intel Mac.
+- `du` has no time limit, so one that never finishes would stop new measurements until a restart.
 
 - Quitting during a measurement leaves it running in the background until it finishes.
 - Cursor's `~/Library/Application Support/Cursor` folder isn't in the known list.

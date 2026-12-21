@@ -73,6 +73,13 @@ npm 22 s, Gradle 20 s; all others under 10 s. Affordable after a drop, too heavy
 A button measures the largest folders in the home folder and `/Library`, to chase "Unexplained".
 It takes minutes, shows progress and can be cancelled.
 
+### Browsing
+
+Added at the user's request, so they can clean up by themselves. "See more" lists every known folder.
+Any folder in the known list or a full scan opens in place to show the largest files and folders
+inside it, at any depth. A button shows the item in Finder. Folders that belong to a tool carry a
+short caution. Nothing here is saved, and the app still deletes nothing.
+
 ## What the user sees
 
     16.9 GB free
