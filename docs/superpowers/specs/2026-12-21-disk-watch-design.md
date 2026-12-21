@@ -1,6 +1,6 @@
 # Disk Watch: design
 
-Status: direction confirmed by the user; build plan awaiting review. "Disk Watch" is a working name.
+Status: version 1 built. "Disk Watch" is a working name.
 
 ## Why
 
@@ -51,6 +51,8 @@ SwiftUI (chosen by the user) over Tauri (large build folders) and Electron (bund
      report. Otherwise a later drop would be hidden by the old, lower level;
    - when the baseline is over a day old and free space has not fallen: new baseline, no report.
      A small ongoing loss keeps the old baseline, so slow drops add up until they are reported.
+   Losses are measured from the highest free space seen since the baseline, so a loss right after a
+   cleanup is reported too, with a "Freed, then used again" line for the part folders cannot show.
    At most one automatic scan every 10 minutes, and never two at once.
 3. Compare with the previous scan. The report lists each folder's growth, swap growth, and
    `Unexplained = drop in free space - net change found` (shown as "other space freed" if negative).
@@ -75,7 +77,7 @@ It takes minutes, shows progress and can be cancelled.
 
     16.9 GB free
     ----------------------------------
-    6.2 GB lost since 2:00 PM
+    6.2 GB lost, 2:00 PM to 3:10 PM
       Claude VM         +3.1 GB
       Swap (low RAM)    +2.0 GB
       npm cache         +0.8 GB
@@ -115,8 +117,10 @@ How to honour them (builder's calls):
 
 ## Failure cases
 
-- Disk full: a failed save must not crash the app or damage the existing file. It keeps going in memory.
+- Disk full: a failed save must not crash the app or damage the existing file. It keeps going in memory
+  and tries to save again every minute.
 - Folder unreadable or changing during a scan: count what can be read and mark the size as partial.
+  A smaller partial size is never shown as space freed.
 - Mac asleep or app closed: the report says "since <last scan>", never implying an exact moment.
 - Damaged history file: set it aside, start fresh, say so in the app.
 - Sizes use allocated disk blocks, so sparse VM images are not overstated. APFS clones can still be

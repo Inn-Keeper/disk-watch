@@ -12,6 +12,7 @@ final class Watcher {
     private var saveNotice: String?
     private let damagedNotice: String?
     private var toolsSeen: Set<String> = []
+    private var peak: Peak?
     private var lastScanStart: Date?
     private var alertArmed = true
     private var timer: Timer?
@@ -58,7 +59,8 @@ final class Watcher {
 
     func tick() async {
         guard let free = try? readFree() else { return }
-        self.free = free
+        note(free: free)
+        if saveNotice != nil { save() }
         toolsSeen.formUnion(readTools())
 
         let alert = Rules.alert(free: free, armed: alertArmed)
@@ -66,7 +68,8 @@ final class Watcher {
         if alert.notify { notify(free) }
 
         guard !isScanning,
-              Rules.scanReason(free: free, now: now(), baseline: history.baseline, lastScanStart: lastScanStart) != nil
+              Rules.scanReason(free: free, now: now(), baseline: history.baseline, peak: peak,
+                               lastScanStart: lastScanStart) != nil
         else { return }
         await measure()
     }
@@ -75,13 +78,14 @@ final class Watcher {
         isScanning = true
         defer { isScanning = false }
         lastScanStart = now()
-        let folders = await scan()
+        let scanned = await scan()
         guard let free = try? readFree() else { return }
-        self.free = free
+        note(free: free)
+        let folders = Rules.keepingLastSizes(scanned, from: history.baseline?.folders ?? [])
 
         let new = Baseline(date: now(), free: free, swap: readSwap(), folders: folders)
         if let old = history.baseline {
-            if let report = Rules.report(from: old, to: new, tools: toolsSeen) {
+            if let report = Rules.report(from: old, to: new, peak: peak, tools: toolsSeen) {
                 history.reports.append(report)
             } else if free < old.free {
                 return  // Too small to report yet: keep the old baseline so it adds up.
@@ -90,6 +94,17 @@ final class Watcher {
         history.baseline = new
         history.reports = Rules.trim(history.reports, now: now())
         toolsSeen = []
+        peak = Peak(date: new.date, free: free)
+        save()
+    }
+
+    private func note(free: Int64) {
+        self.free = free
+        if free > peak?.free ?? 0 { peak = Peak(date: now(), free: free) }
+    }
+
+    /// Tried again every minute after a failure: a full disk is exactly when the report matters.
+    private func save() {
         do {
             try store.save(history)
             saveNotice = nil

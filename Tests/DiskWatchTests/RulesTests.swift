@@ -33,6 +33,10 @@ private func folder(_ name: String, _ size: Double, partial: Bool = false) -> Fo
         #expect(reason(15, hours: 10.0 / 60) == .drop)
     }
     @Test func clockMovedBackIgnoresTheCooldown() { #expect(reason(15, hours: -5) == .drop) }
+    @Test func lossFromAPeakAboveTheBaselineIsADrop() {
+        let peak = Peak(date: t + 60, free: gb(40))
+        #expect(Rules.scanReason(free: gb(13), now: t + hour, baseline: base(10), peak: peak, lastScanStart: t) == .drop)
+    }
     @Test func dropAfterACleanupIsNoticed() {
         #expect(reason(17, from: 5) == .rise)
         #expect(reason(11, from: 17) == .drop)
@@ -74,6 +78,28 @@ private func folder(_ name: String, _ size: Double, partial: Bool = false) -> Fo
             from: base(20, [folder("a", 9)]), to: base(17, [folder("a", 0, partial: true)]), tools: []))
         #expect(report.changes == [Change(name: "a", bytes: 0, partial: true)])
         #expect(report.unexplained == gb(3))
+    }
+    @Test func shrinkOfAPartlyReadFolderIsNotShownAsFreed() throws {
+        let report = try #require(Rules.report(
+            from: base(20, [folder("a", 9, partial: true)]), to: base(17, [folder("a", 2, partial: true)]), tools: []))
+        #expect(report.changes == [Change(name: "a", bytes: 0, partial: true)])
+        #expect(report.unexplained == gb(3))
+    }
+    @Test func unreadableFolderKeepsItsLastKnownSize() {
+        let kept = Rules.keepingLastSizes([folder("a", 0, partial: true), folder("b", 2, partial: true), folder("c", 0)],
+                                          from: [folder("a", 9), folder("b", 5), folder("c", 4)])
+        #expect(kept == [folder("a", 9, partial: true), folder("b", 2, partial: true), folder("c", 0)])
+    }
+    @Test func spaceFreedThenUsedAgainIsItsOwnLine() throws {
+        // 10 GB free, npm cleaned up to 40, then npm refilled down to 13.
+        let report = try #require(Rules.report(
+            from: base(10, [folder("npm", 35)]), to: base(13, [folder("npm", 32)], at: t + hour),
+            peak: Peak(date: t + 60, free: gb(40)), tools: []))
+        #expect(report.lost == gb(27))
+        #expect(report.start == t + 60)
+        #expect(report.refilled == gb(30))
+        #expect(report.changes.map(\.bytes) == [gb(-3)])
+        #expect(report.unexplained == 0)
     }
     @Test func newAndMissingFoldersCountFromAndToZero() throws {
         let report = try #require(Rules.report(from: base(20, [folder("gone", 1)]), to: base(17, [folder("new", 4)]), tools: []))

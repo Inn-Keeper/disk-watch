@@ -15,6 +15,12 @@ struct Baseline: Codable, Equatable, Sendable {
     var folders: [FolderSize]
 }
 
+/// The most free space seen since the baseline. Higher than the baseline after a cleanup.
+struct Peak: Equatable, Sendable {
+    var date: Date
+    var free: Int64
+}
+
 struct Change: Codable, Equatable, Sendable {
     var name: String
     var bytes: Int64
@@ -28,6 +34,8 @@ struct DropReport: Codable, Equatable, Sendable {
     var changes: [Change]
     /// Lost space not found in any measured folder. Negative when other space was freed.
     var unexplained: Int64
+    /// Space freed after the previous scan and then used again, so no folder comparison can show it.
+    var refilled: Int64?
     var tools: [String]
 }
 

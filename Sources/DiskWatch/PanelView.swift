@@ -7,6 +7,8 @@ struct PanelView: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
+            // Changes once a day, so drop titles gain their date after midnight.
+            let today = Calendar.current.startOfDay(for: .now)
             Text(watcher.free.map { "\(Wording.size($0)) free" } ?? "Free space unavailable")
                 .font(.title2.bold())
                 .accessibilityAddTraits(.isHeader)
@@ -19,7 +21,7 @@ struct PanelView: View {
             Divider()
             ScrollView {
                 VStack(alignment: .leading, spacing: 12) {
-                    drops
+                    drops(today: today)
                     biggest
                     fullScanSection
                 }
@@ -37,15 +39,15 @@ struct PanelView: View {
         .frame(width: 380)
     }
 
-    @ViewBuilder private var drops: some View {
+    @ViewBuilder private func drops(today: Date) -> some View {
         let reports = watcher.history.reports
         if let latest = reports.last {
-            DropView(report: latest)
+            DropView(report: latest, today: today)
             if reports.count > 1 {
                 DisclosureGroup("Past drops (\(reports.count - 1))") {
                     LazyVStack(alignment: .leading, spacing: 10) {
                         ForEach(Array(reports.dropLast().reversed().enumerated()), id: \.offset) { _, report in
-                            DropView(report: report)
+                            DropView(report: report, today: today)
                         }
                     }
                     .padding(.top, 6)
@@ -90,12 +92,16 @@ struct PanelView: View {
 
 private struct DropView: View {
     let report: DropReport
+    let today: Date
 
     var body: some View {
         VStack(alignment: .leading, spacing: 4) {
-            SectionTitle(Wording.dropTitle(lost: report.lost, since: report.start, now: .now))
+            SectionTitle(Wording.dropTitle(lost: report.lost, from: report.start, to: report.end, now: today))
             ForEach(report.changes, id: \.name) { change in
                 SizeRow(name: change.name, size: Wording.change(change.bytes, partial: change.partial))
+            }
+            if let refilled = report.refilled, refilled >= Rules.smallestListed {
+                SizeRow(name: "Freed, then used again", size: Wording.change(refilled, partial: false))
             }
             if abs(report.unexplained) >= Rules.smallestListed {
                 SizeRow(name: Wording.unexplained(report.unexplained),

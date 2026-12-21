@@ -92,6 +92,37 @@ private func gb(_ value: Double) -> Int64 { Int64((value * 1_000_000_000).rounde
         #expect(fake.watcher.history.reports.first?.lost == gb(2.5))
     }
 
+    @Test func lossRightAfterACleanupIsReported() async {
+        let fake = Fake(); defer { fake.cleanUp() }
+        await fake.tick(free: 10)
+        await fake.tick(free: 40, minutes: 2)
+        await fake.tick(free: 13, minutes: 2)
+        #expect(fake.scans == 1)
+        await fake.tick(free: 13)
+        #expect(fake.watcher.history.reports.map(\.lost) == [gb(27)])
+        await fake.tick(free: 13)
+        #expect(fake.watcher.history.reports.count == 1)
+    }
+
+    @Test func lossDuringTheScanAfterACleanupIsReported() async {
+        let fake = Fake(); defer { fake.cleanUp() }
+        await fake.tick(free: 10)
+        fake.duringScan = { fake.free = gb(20) }
+        await fake.tick(free: 40)
+        #expect(fake.watcher.history.reports.map(\.lost) == [gb(20)])
+    }
+
+    @Test func failedSaveIsRetriedOnTheNextTick() async throws {
+        let fake = Fake(); defer { fake.cleanUp() }
+        try Data().write(to: fake.dir)
+        await fake.tick(free: 20)
+        await fake.tick(free: 14)
+        try FileManager.default.removeItem(at: fake.dir)
+        await fake.tick(free: 14, minutes: 1)
+        #expect(fake.watcher.notice == nil)
+        #expect(fake.store.load().history.reports.count == 1)
+    }
+
     @Test func failedSaveIsShownAndTheReportKept() async throws {
         let fake = Fake(); defer { fake.cleanUp() }
         // A file where the folder should be makes every save fail.
