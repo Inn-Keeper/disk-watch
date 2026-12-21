@@ -101,6 +101,12 @@ private func folder(_ name: String, _ size: Double, partial: Bool = false) -> Fo
         #expect(report.changes.map(\.bytes) == [gb(-3)])
         #expect(report.unexplained == 0)
     }
+    @Test func folderNeverReadBeforeIsNotShownAsGrowth() throws {
+        let report = try #require(Rules.report(
+            from: base(20, [folder("a", 0, partial: true)]), to: base(17, [folder("a", 23)]), tools: []))
+        #expect(report.changes == [Change(name: "a", bytes: 0, partial: true)])
+        #expect(report.unexplained == gb(3))
+    }
     @Test func newAndMissingFoldersCountFromAndToZero() throws {
         let report = try #require(Rules.report(from: base(20, [folder("gone", 1)]), to: base(17, [folder("new", 4)]), tools: []))
         #expect(report.changes.map(\.name) == ["new", "gone"])

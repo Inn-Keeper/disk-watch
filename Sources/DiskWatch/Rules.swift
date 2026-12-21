@@ -44,6 +44,11 @@ enum Rules {
                 if bytes <= -smallestListed { unread.insert(name) }
                 bytes = 0
             }
+            // Never read before, so there is nothing to compare with.
+            if a?.partial == true, a?.bytes == 0, bytes > 0 {
+                if bytes >= smallestListed { unread.insert(name) }
+                bytes = 0
+            }
             return Change(name: name, bytes: bytes, partial: a?.partial == true || b?.partial == true)
         }
         changes.append(Change(name: "Swap (low RAM)", bytes: new.swap - old.swap, partial: false))

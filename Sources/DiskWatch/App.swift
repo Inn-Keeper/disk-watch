@@ -55,8 +55,10 @@ private final class Alerts: NSObject, UNUserNotificationCenterDelegate {
         content.title = "Low disk space"
         content.body = "\(Wording.size(free)) free. Open Disk Watch to see what grew."
         Task {
-            try? await UNUserNotificationCenter.current()
-                .add(UNNotificationRequest(identifier: "low-space", content: content, trigger: nil))
+            let center = UNUserNotificationCenter.current()
+            // Waits for the user's answer when space is already low at the first launch.
+            guard (try? await center.requestAuthorization(options: [.alert, .sound])) == true else { return }
+            try? await center.add(UNNotificationRequest(identifier: "low-space", content: content, trigger: nil))
         }
     }
 
