@@ -66,6 +66,25 @@ import Testing
         #expect(try !running())
     }
 
+    @Test func measurementThatTakesTooLongIsStoppedAndPartial() async throws {
+        let start = Date()
+        let size = try #require(await Scanner.measure(
+            KnownFolder(name: "big", path: "/Applications"), timeLimit: 0.05))
+        #expect(size.partial && size.bytes == 0)
+        #expect(Date().timeIntervalSince(start) < 5)
+    }
+
+    @Test func quittingStopsRunningCommandsAndStartsNoMore() async throws {
+        let running = RunningCommands()
+        let start = Date()
+        let task = Task { await Command("/bin/sleep", ["30"], in: running).run(timeLimit: 60) }
+        try await Task.sleep(for: .milliseconds(300))
+        running.stopAll()
+        #expect(await task.value.status != 0)
+        #expect(await Command("/bin/sleep", ["30"], in: running).run(timeLimit: 60).status == -1)
+        #expect(Date().timeIntervalSince(start) < 5)
+    }
+
     @Test func fullScanListsTheLargestFirstByPath() async throws {
         try write(1, to: "a/file")
         try write(3, to: "b/file")
@@ -151,14 +170,14 @@ import Testing
 
     @Test func adviceMatchesRealFolders() {
         let advised = Scanner.known.filter { Scanner.advice(for: $0.path) != nil }.map(\.name)
-        #expect(advised == ["iOS simulators", "Claude app and VM", "Claude Code", "Codex", "Ollama models", "Colima (Docker)", "Android", "VS Code"])
+        #expect(advised == ["iOS simulators", "Claude app and VM", "Claude Code", "Codex", "Ollama models", "Colima (Docker)", "Android", "Cursor app data", "VS Code"])
     }
 
     @Test func knownFoldersAreDistinctAndDoNotOverlap() {
         let paths = Scanner.known.map(\.path)
-        #expect(paths.count == 17)
+        #expect(paths.count == 18)
         for a in paths { for b in paths where a != b { #expect(!b.hasPrefix(a + "/") && a != b) } }
-        #expect(Set(Scanner.known.map(\.name)).count == 17)
+        #expect(Set(Scanner.known.map(\.name)).count == 18)
     }
 }
 

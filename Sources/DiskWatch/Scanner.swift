@@ -46,6 +46,7 @@ enum Scanner {
         ("Tool caches", "~/.cache"),
         ("App caches", "~/Library/Caches"),
         ("Cursor", "~/.cursor"),
+        ("Cursor app data", "~/Library/Application Support/Cursor"),
         ("VS Code", "~/Library/Application Support/Code"),
         ("VS Code extensions", "~/.vscode"),
         ("Temporary files", "/private/tmp"),
@@ -62,6 +63,7 @@ enum Scanner {
             "Ollama models": "Remove models with \"ollama rm\", not in Finder.",
             "Colima (Docker)": "A virtual machine's disk. Free space with \"docker system prune\", not in Finder.",
             "Android": "Holds your emulators. Delete them in Android Studio's Device Manager.",
+            "Cursor app data": "Holds Cursor settings and backups of unsaved files.",
             "VS Code": "Holds VS Code settings and backups of unsaved files.",
         ]
         return known.first { $0.path == path }.flatMap { advice[$0.name] }
@@ -120,8 +122,11 @@ enum Scanner {
         )
     }
 
-    private static func run(_ arguments: [String]) async -> (output: String, status: Int32) {
-        await Command("/usr/sbin/taskpolicy", ["-b", "/usr/bin/du"] + arguments).run()
+    /// Far longer than any real folder needs. Without it, one stuck `du` would block every later scan.
+    static let timeLimit: TimeInterval = 15 * 60
+
+    private static func run(_ arguments: [String], timeLimit: TimeInterval = timeLimit) async -> Command.Result {
+        await Command("/usr/sbin/taskpolicy", ["-b", "/usr/bin/du"] + arguments).run(timeLimit: timeLimit)
     }
 
     /// Three at a time: enough to finish sooner without keeping the disk saturated.
@@ -145,51 +150,10 @@ enum Scanner {
 
     /// `du` counts disk blocks really used, counts hard links once and stays on this disk.
     /// Running it as a background-priority child keeps the scan's memory out of the app.
-    static func measure(_ folder: KnownFolder) async -> FolderSize? {
+    static func measure(_ folder: KnownFolder, timeLimit: TimeInterval = timeLimit) async -> FolderSize? {
         guard FileManager.default.fileExists(atPath: folder.path) else { return nil }
-        let result = await run(["-skx", folder.path])
+        let result = await run(["-skx", folder.path], timeLimit: timeLimit)
         let kilobytes = result.output.split(separator: "\t").first.flatMap { Int64($0) }
         return FolderSize(name: folder.name, bytes: (kilobytes ?? 0) * 1024, partial: result.status != 0 || kilobytes == nil)
-    }
-}
-
-/// Runs one child process; cancelling the calling task ends it.
-private final class Command: @unchecked Sendable {
-    private let process = Process()
-    private let output = Pipe()
-    private let lock = NSLock()
-    private let exited = DispatchSemaphore(value: 0)
-
-    init(_ executable: String, _ arguments: [String]) {
-        process.executableURL = URL(fileURLWithPath: executable)
-        process.arguments = arguments
-        process.standardOutput = output
-        process.standardError = FileHandle.nullDevice
-        // Not `waitUntilExit`: off the main thread it can miss the exit and wait forever.
-        process.terminationHandler = { [exited] _ in exited.signal() }
-    }
-
-    func run() async -> (output: String, status: Int32) {
-        await withTaskCancellationHandler {
-            await withCheckedContinuation { continuation in
-                lock.withLock {
-                    do {
-                        if Task.isCancelled { throw CancellationError() }
-                        try process.run()
-                    } catch {
-                        continuation.resume(returning: ("", -1))
-                        return
-                    }
-                    // Read while it runs: a full pipe would otherwise stop `du` forever.
-                    DispatchQueue.global(qos: .utility).async { [self] in
-                        let data = (try? output.fileHandleForReading.readToEnd()) ?? Data()
-                        exited.wait()
-                        continuation.resume(returning: (String(decoding: data, as: UTF8.self), process.terminationStatus))
-                    }
-                }
-            }
-        } onCancel: {
-            lock.withLock { if process.isRunning { process.terminate() } }
-        }
     }
 }
