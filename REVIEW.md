@@ -80,4 +80,4 @@ Add a dated `CHANGELOG.md` entry for the day's work.
 
 For each direct push to main, end the body of the last commit with one line naming the tier and checks for the whole push, for example `Review: Normal; x-ray low, swift test`.
 
-For a PR, record the tier, verification evidence and coverage gaps on the PR. Before squash-merging, confirm that `swift test` passed for the revision being merged and blocking findings are resolved. If another push changes the diff, review the new changes and repeat that check.
+For a PR, record the tier, verification evidence and coverage gaps on the PR. Before squash-merging, confirm that CI passed for the revision being merged and blocking findings are resolved. If another push changes the diff, review the new changes and repeat that check.

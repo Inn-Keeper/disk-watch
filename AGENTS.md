@@ -64,6 +64,7 @@ never a summary of the latest state.
 ## After Making Changes
 
 Run `swift test`, then `scripts/build-app.sh`, and open the built app.
+CI runs the first two on every push to main and every pull request.
 
 If a command is unavailable or fails because of unrelated existing issues,
 summarize what happened clearly.
