@@ -67,15 +67,10 @@ Measured for 0.1.0 on an Apple silicon Mac with macOS 26:
 
 The panel's own scans run as separate low-priority `du` processes.
 
-## Known gaps in 0.1.0
+## Tested on
 
-- Not tested on macOS 14 or on an Intel Mac.
-- `du` has no time limit, so one that never finishes would stop new measurements until a restart.
-
-- Quitting during a measurement leaves it running in the background until it finishes.
-- Cursor's `~/Library/Application Support/Cursor` folder isn't in the known list.
-- The low-space warning may not show while the panel is open, and macOS asks for permission only at
-  the first warning.
+Apple silicon with macOS 26, and Intel with macOS 15. It is built for macOS 14 too, but hasn't been
+run there.
 
 ## Project
 

@@ -15,11 +15,11 @@ concurrency:
 
 jobs:
   test:
-    # The oldest supported macOS, an Intel Mac, and the newest.
+    # An Intel Mac and the newest macOS. GitHub has no macOS 14 machines any more.
     strategy:
       fail-fast: false
       matrix:
-        os: [macos-14, macos-15-intel, macos-26]
+        os: [macos-15-intel, macos-26]
     runs-on: ${{ matrix.os }}
     timeout-minutes: 20
     steps:

@@ -2,12 +2,24 @@
 
 Notable changes to Disk Watch, newest first.
 
-## Unreleased
+## 0.1.1 - 2026-12-21
 
 ### Added
 
+- Measures Cursor's app data folder. On a Mac that has it, the first drop report after updating may show the whole folder as growth.
 - MIT license.
 - Download link that always gets the newest release.
+- Automatic tests on Apple silicon and Intel, which also start the built app.
+
+### Changed
+
+- Asks for permission to send notifications at launch, so the first low-space warning isn't lost.
+
+### Fixed
+
+- Quitting during a measurement now stops it, instead of leaving it running in the background.
+- A measurement that takes longer than 15 minutes is stopped and marked partial, so it can't block later ones.
+- The low-space warning also appears while the panel is open.
 
 ## 0.1.0 - 2026-12-21
 

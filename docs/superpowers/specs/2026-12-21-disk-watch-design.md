@@ -62,7 +62,7 @@ SwiftUI (chosen by the user) over Tauri (large build folders) and Electron (bund
 ### Known folders
 
 Simulator devices, Xcode, Claude app, `.claude`, `.codex`, `.ollama`, `.colima`, `.npm`, `.gradle`,
-`.android`, `.cache`, `~/Library/Caches`, Cursor, VS Code, `/private/tmp`, `/private/var/folders`.
+`.android`, `.cache`, `~/Library/Caches`, Cursor (with its app data), VS Code (with its extensions), `/private/tmp`, `/private/var/folders`.
 A fixed list in code. Folders missing on a given Mac are skipped.
 
 Measured on this Mac at low priority, 3 at a time: 47 s for the whole list. Simulators took 47 s,
@@ -128,6 +128,8 @@ How to honour them (builder's calls):
   and tries to save again every minute.
 - Folder unreadable or changing during a scan: count what can be read and mark the size as partial.
   A smaller partial size is never shown as space freed.
+- A folder that takes longer than 15 minutes: stop measuring it and mark it as partial.
+- App quit during a scan: stop the scan too.
 - Mac asleep or app closed: the report says "since <last scan>", never implying an exact moment.
 - Damaged history file: set it aside, start fresh, say so in the app.
 - Sizes use allocated disk blocks, so sparse VM images are not overstated. APFS clones can still be

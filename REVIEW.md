@@ -17,7 +17,7 @@ The diff, not judgement, forces High risk when it touches any of these:
 
 - anything that deletes, moves, trashes or overwrites a file, or runs a tool that does (such as `simctl delete`)
 - the saved history format in `Models.swift`, or loading and saving in `Store.swift`
-- how child processes are started or ended in `Scanner.swift`
+- how child processes are started or ended in `Command.swift`
 - a new permission, entitlement, network access, or anything that runs with administrator rights
 - a new third-party package
 
@@ -31,7 +31,7 @@ Run each only when the diff matches its trigger. If a tool named in this file is
 - [ ] **Lightweight**: for changes to the timer, scans, history or panel, measure app size (`du -sh`), idle memory (`footprint`) and idle CPU (`ps -o time=` ten minutes apart) against the limits in `AGENTS.md`.
 - [ ] **Scan rules**: for changes to `Rules.swift` or `Watcher.swift`, cover the affected cases in tests: a drop after a cleanup, slow losses that add up, the cooldown, the clock moving back, and only one scan at a time.
 - [ ] **History**: for a format change, raise the version and add a test that loads a file saved by the previous version. Today an unknown version is set aside, which loses past reports from view.
-- [ ] **Processes**: for changes to `Scanner.swift`, confirm that cancelling leaves no `du` running and that unreadable folders show as partial.
+- [ ] **Processes**: for changes to `Command.swift` or `Scanner.swift`, confirm that cancelling, or quitting the app mid-scan, leaves no `du` running and that unreadable folders show as partial.
 - [ ] **Finder**: showing an item must never launch it. Apps and other packages are selected, not opened.
 - [ ] **Privacy**: confirm the history file still holds no file names or contents.
 - [ ] **Accessibility**: run `a11y` on new or materially altered views. For smaller changes, check any affected keyboard interaction, focus visibility, label or contrast.

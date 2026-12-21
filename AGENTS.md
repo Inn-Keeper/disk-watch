@@ -24,7 +24,8 @@ No Xcode project. Tests use Swift Testing.
 | `Rules.swift`                    | Pure decisions: when to scan, what a report says, when to warn, what to keep |
 | `Models.swift`                   | Saved data types                                                            |
 | `SystemInfo.swift`               | Free space, swap, running tools                                             |
-| `Scanner.swift`                  | Known folders and `du` child processes                                      |
+| `Scanner.swift`                  | Known folders, folder contents and full scan, measured with `du`            |
+| `Command.swift`                  | One child process: cancel, time limit, stopped when the app quits           |
 | `Store.swift`                    | History file: atomic saves, damaged files set aside                         |
 | `Watcher.swift`                  | One-minute timer that connects the parts above                              |
 | `PanelView.swift`, `App.swift`   | Menu bar item, panel, low-space notification                                |
@@ -64,7 +65,7 @@ never a summary of the latest state.
 ## After Making Changes
 
 Run `swift test`, then `scripts/build-app.sh`, and open the built app.
-CI runs the first two on every push to main and every pull request.
+CI does all three, on Apple silicon and Intel, on every push to main and every pull request.
 
 If a command is unavailable or fails because of unrelated existing issues,
 summarize what happened clearly.
