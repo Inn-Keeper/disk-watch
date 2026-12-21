@@ -52,7 +52,7 @@ SwiftUI (chosen by the user) over Tauri (large build folders) and Electron (bund
    - when the baseline is over a day old and free space has not fallen: new baseline, no report.
      A small ongoing loss keeps the old baseline, so slow drops add up until they are reported.
    Losses are measured from the highest free space seen since the baseline, so a loss right after a
-   cleanup is reported too, with a "Freed, then used again" line for the part folders cannot show.
+   cleanup is reported too, with a "Freed before this drop" line for the part folders cannot show.
    At most one automatic scan every 10 minutes, and never two at once.
 3. Compare with the previous scan. The report lists each folder's growth, swap growth, and
    `Unexplained = drop in free space - net change found` (shown as "other space freed" if negative).

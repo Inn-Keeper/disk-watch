@@ -23,15 +23,20 @@ struct ItemList: View {
 private struct ItemRow: View {
     let item: DiskItem
     @State private var isOpen = false
-    @State private var contents: [DiskItem]?
+    @State private var contents: FolderContents?
 
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
             HStack(alignment: .firstTextBaseline, spacing: 6) {
                 if item.isFolder {
-                    Button { isOpen.toggle() } label: {
+                    Button {
+                        isOpen.toggle()
+                        // Measured again next time, so a cleanup in Finder shows up.
+                        if !isOpen { contents = nil }
+                    } label: {
                         HStack(alignment: .firstTextBaseline, spacing: 6) {
                             Image(systemName: isOpen ? "chevron.down" : "chevron.right").font(.caption).frame(width: 10)
+                                .accessibilityHidden(true)
                             label
                         }
                         .contentShape(.rect)
@@ -40,9 +45,12 @@ private struct ItemRow: View {
                     .accessibilityValue(isOpen ? "Open" : "Closed")
                     .accessibilityHint("Shows what's inside")
                 } else {
-                    label.padding(.leading, 16)
+                    label.padding(.leading, 16).accessibilityElement(children: .combine)
                 }
-                Button { Finder.show(item) } label: { Image(systemName: "folder") }
+                Button {
+                    // Only ever selects the item. Opening it could launch an app or run a script.
+                    NSWorkspace.shared.activateFileViewerSelecting([URL(filePath: item.path)])
+                } label: { Image(systemName: "folder") }
                     .buttonStyle(.borderless)
                     .help("Show in Finder")
                     .accessibilityLabel("Show \(item.name) in Finder")
@@ -65,10 +73,16 @@ private struct ItemRow: View {
             Label(advice, systemImage: "exclamationmark.triangle").font(.caption)
         }
         if let contents {
-            if contents.isEmpty {
+            if contents.items.isEmpty {
                 Text("Empty, or macOS didn't let the app look inside").font(.caption).foregroundStyle(.secondary)
             }
-            ItemList(items: contents, firstShown: 10)
+            if contents.incomplete, !contents.items.isEmpty {
+                Text("Some items couldn't be read, so sizes may be too low").font(.caption).foregroundStyle(.secondary)
+            }
+            ItemList(items: contents.items, firstShown: 10)
+            if contents.smallerItems > 0 {
+                Text("And \(contents.smallerItems) smaller items").font(.caption).foregroundStyle(.secondary)
+            }
         } else {
             HStack { ProgressView().controlSize(.small); Text("Measuring…") }
                 // Closing the row cancels the measurement.
@@ -76,19 +90,6 @@ private struct ItemRow: View {
                     let found = await Scanner.contents(of: item.path)
                     if !Task.isCancelled { contents = found }
                 }
-        }
-    }
-}
-
-@MainActor private enum Finder {
-    /// Opens a folder, or selects a file. Apps and other packages are selected too, because opening
-    /// one would launch it.
-    static func show(_ item: DiskItem) {
-        let url = URL(filePath: item.path)
-        if item.isFolder, !NSWorkspace.shared.isFilePackage(atPath: item.path) {
-            NSWorkspace.shared.open(url)
-        } else {
-            NSWorkspace.shared.activateFileViewerSelecting([url])
         }
     }
 }

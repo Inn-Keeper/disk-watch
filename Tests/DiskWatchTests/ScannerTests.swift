@@ -88,7 +88,7 @@ import Testing
         try write(3, to: "folder/deep/file")
         try write(5, to: "big file")
         try write(1, to: ".hidden")
-        let items = await Scanner.contents(of: dir.path)
+        let items = await Scanner.contents(of: dir.path).items
         #expect(items.map(\.name) == ["big file", "folder", ".hidden"])
         #expect(items.map(\.isFolder) == [false, true, false])
         #expect(items[1].path == dir.path + "/folder")
@@ -102,7 +102,7 @@ import Testing
         let locked = dir.appending(path: "locked").path
         chmod(locked, 0)
         defer { chmod(locked, 0o700) }
-        let items = await Scanner.contents(of: dir.path)
+        let items = await Scanner.contents(of: dir.path).items
         #expect(items.first { $0.name == "locked" }?.partial == true)
         let link = try #require(items.first { $0.name == "link" })
         #expect(!link.isFolder && link.bytes < 100_000)
@@ -114,16 +114,44 @@ import Testing
         for i in 0..<600 {
             try FileManager.default.createDirectory(at: dir.appending(path: "\(long)\(i)"), withIntermediateDirectories: false)
         }
-        #expect(await Scanner.contents(of: dir.path).count == 600)
+        #expect(await Scanner.contents(of: dir.path).items.count == 500)
+    }
+
+    @Test func onlyTheLargestItemsAreKept() async throws {
+        for i in 0..<510 { try Data().write(to: dir.appending(path: "empty\(i)")) }
+        try write(1, to: "large")
+        let contents = await Scanner.contents(of: dir.path)
+        #expect(contents.items.count == 500 && contents.items.first?.name == "large")
+        #expect(contents.smallerItems == 11)
+        #expect(!contents.incomplete)
+    }
+
+    @Test func unreadableSpaceDeeperDownIsMentioned() async throws {
+        try write(3, to: "a/locked/file")
+        let locked = dir.appending(path: "a/locked").path
+        chmod(locked, 0)
+        defer { chmod(locked, 0o700) }
+        #expect(await Scanner.contents(of: dir.path).incomplete)
+    }
+
+    /// Waiting for `du` in the wrong way misses its exit now and then, and then waits forever.
+    @Test(.timeLimit(.minutes(1))) func manyShortMeasurementsAllFinish() async throws {
+        try write(1, to: "file")
+        let folder = KnownFolder(name: "test", path: dir.path)
+        for _ in 0..<60 {
+            await withTaskGroup(of: Void.self) { group in
+                for _ in 0..<3 { group.addTask { _ = await Scanner.measure(folder) } }
+            }
+        }
     }
 
     @Test func contentsOfAMissingFolderAreEmpty() async {
-        #expect(await Scanner.contents(of: dir.path + "/nope").isEmpty)
+        #expect(await Scanner.contents(of: dir.path + "/nope").items.isEmpty)
     }
 
     @Test func adviceMatchesRealFolders() {
         let advised = Scanner.known.filter { Scanner.advice(for: $0.path) != nil }.map(\.name)
-        #expect(advised == ["iOS simulators", "Claude app and VM", "Claude Code", "Codex", "Ollama models", "Colima (Docker)"])
+        #expect(advised == ["iOS simulators", "Claude app and VM", "Claude Code", "Codex", "Ollama models", "Colima (Docker)", "Android", "VS Code"])
     }
 
     @Test func knownFoldersAreDistinctAndDoNotOverlap() {

@@ -42,7 +42,7 @@ Needs Xcode.
 ## Reading a report
 
 - **Unexplained** is lost space not found in the known folders. Run a full scan to look further.
-- **Freed, then used again** is space that was cleaned up after the last measurement and then lost.
+- **Freed before this drop** is space that was cleaned up after the last measurement, before the loss.
 - **Swap** is disk space macOS sets aside when memory runs low.
 - **(partial)** means macOS did not let the app read all of a folder.
 - Running tools are listed because they were open, not because they caused the drop.

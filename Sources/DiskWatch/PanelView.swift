@@ -108,7 +108,7 @@ private struct DropView: View {
                 SizeRow(name: change.name, size: Wording.change(change.bytes, partial: change.partial))
             }
             if let refilled = report.refilled, refilled >= Rules.smallestListed {
-                SizeRow(name: "Freed, then used again", size: Wording.change(refilled, partial: false))
+                SizeRow(name: "Freed before this drop", size: Wording.change(refilled, partial: false))
             }
             if abs(report.unexplained) >= Rules.smallestListed {
                 SizeRow(name: Wording.unexplained(report.unexplained),

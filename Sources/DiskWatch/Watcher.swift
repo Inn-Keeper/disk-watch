@@ -92,7 +92,8 @@ final class Watcher {
         note(free: free)
         folders = Rules.keepingLastSizes(scanned, from: folders)
 
-        let new = Baseline(date: now(), free: free, swap: readSwap(), folders: folders)
+        // The report uses what was really read, so an unreadable folder is mentioned rather than unchanged.
+        var new = Baseline(date: now(), free: free, swap: readSwap(), folders: scanned)
         if let old = history.baseline {
             if let report = Rules.report(from: old, to: new, peak: peak, tools: toolsSeen) {
                 history.reports.append(report)
@@ -100,6 +101,7 @@ final class Watcher {
                 return  // Too small to report yet: keep the old baseline so it adds up.
             }
         }
+        new.folders = folders
         history.baseline = new
         history.reports = Rules.trim(history.reports, now: now())
         toolsSeen = []

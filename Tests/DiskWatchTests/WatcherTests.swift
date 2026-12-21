@@ -112,6 +112,16 @@ private func gb(_ value: Double) -> Int64 { Int64((value * 1_000_000_000).rounde
         #expect(fake.watcher.history.reports.map(\.lost) == [gb(20)])
     }
 
+    @Test func folderThatCannotBeReadIsStillInTheReport() async {
+        let fake = Fake(); defer { fake.cleanUp() }
+        fake.folders = [FolderSize(name: "npm", bytes: gb(9), partial: false)]
+        await fake.tick(free: 20)
+        fake.folders = [FolderSize(name: "npm", bytes: 0, partial: true)]
+        await fake.tick(free: 15)
+        #expect(fake.watcher.history.reports.first?.changes == [Change(name: "npm", bytes: 0, partial: true)])
+        #expect(fake.watcher.history.baseline?.folders == [FolderSize(name: "npm", bytes: gb(9), partial: true)])
+    }
+
     @Test func refreshMeasuresNowAndShowsNewSizes() async {
         let fake = Fake(); defer { fake.cleanUp() }
         fake.folders = [FolderSize(name: "npm", bytes: gb(1), partial: false)]

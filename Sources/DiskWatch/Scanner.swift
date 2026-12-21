@@ -15,6 +15,14 @@ struct DiskItem: Sendable, Identifiable {
     let isFolder: Bool
 }
 
+struct FolderContents: Sendable {
+    var items: [DiskItem]
+    /// How many smaller items were left out.
+    var smallerItems = 0
+    /// Something inside couldn't be read, so sizes may be too low.
+    var incomplete = false
+}
+
 extension DiskItem {
     init(_ folder: FolderSize, path: String) {
         var isDirectory: ObjCBool = false
@@ -53,6 +61,8 @@ enum Scanner {
             "Codex": "Holds your Codex chats and settings.",
             "Ollama models": "Remove models with \"ollama rm\", not in Finder.",
             "Colima (Docker)": "A virtual machine's disk. Free space with \"docker system prune\", not in Finder.",
+            "Android": "Holds your emulators. Delete them in Android Studio's Device Manager.",
+            "VS Code": "Holds VS Code settings and backups of unsaved files.",
         ]
         return known.first { $0.path == path }.flatMap { advice[$0.name] }
     }
@@ -77,8 +87,10 @@ enum Scanner {
         return Array(sizes.sorted { $0.bytes > $1.bytes }.prefix(30))
     }
 
-    /// Everything directly inside a folder, largest first.
-    static func contents(of path: String) async -> [DiskItem] {
+    static let mostItemsKept = 500
+
+    /// What's directly inside a folder, largest first.
+    static func contents(of path: String) async -> FolderContents {
         // One `du` sizes all subfolders in a single pass.
         let result = await run(["-xk", "-d", "1", path])
         var folderSizes: [String: Int64] = [:]
@@ -87,7 +99,7 @@ enum Scanner {
             if parts.count == 2, let kilobytes = Int64(parts[0]) { folderSizes[String(parts[1])] = kilobytes * 1024 }
         }
         let names = (try? FileManager.default.contentsOfDirectory(atPath: path)) ?? []
-        return names.compactMap { name -> DiskItem? in
+        let items = names.compactMap { name -> DiskItem? in
             let itemPath = path + "/" + name
             var info = stat()
             guard lstat(itemPath, &info) == 0 else { return nil }
@@ -96,12 +108,16 @@ enum Scanner {
                 name: name,
                 path: itemPath,
                 bytes: isFolder ? folderSizes[itemPath] ?? 0 : Int64(info.st_blocks) * 512,
-                // `du` reports a problem for the whole pass, so only a folder it can't open is certain.
-                partial: isFolder && access(itemPath, R_OK | X_OK) != 0,
+                partial: isFolder && (folderSizes[itemPath] == nil || access(itemPath, R_OK | X_OK) != 0),
                 isFolder: isFolder
             )
         }
         .sorted { $0.bytes > $1.bytes }
+        return FolderContents(
+            items: Array(items.prefix(mostItemsKept)),
+            smallerItems: max(0, items.count - mostItemsKept),
+            incomplete: result.status != 0
+        )
     }
 
     private static func run(_ arguments: [String]) async -> (output: String, status: Int32) {
@@ -142,12 +158,15 @@ private final class Command: @unchecked Sendable {
     private let process = Process()
     private let output = Pipe()
     private let lock = NSLock()
+    private let exited = DispatchSemaphore(value: 0)
 
     init(_ executable: String, _ arguments: [String]) {
         process.executableURL = URL(fileURLWithPath: executable)
         process.arguments = arguments
         process.standardOutput = output
         process.standardError = FileHandle.nullDevice
+        // Not `waitUntilExit`: off the main thread it can miss the exit and wait forever.
+        process.terminationHandler = { [exited] _ in exited.signal() }
     }
 
     func run() async -> (output: String, status: Int32) {
@@ -164,7 +183,7 @@ private final class Command: @unchecked Sendable {
                     // Read while it runs: a full pipe would otherwise stop `du` forever.
                     DispatchQueue.global(qos: .utility).async { [self] in
                         let data = (try? output.fileHandleForReading.readToEnd()) ?? Data()
-                        process.waitUntilExit()
+                        exited.wait()
                         continuation.resume(returning: (String(decoding: data, as: UTF8.self), process.terminationStatus))
                     }
                 }
