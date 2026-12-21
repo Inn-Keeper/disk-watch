@@ -5,10 +5,6 @@ enum Wording {
         bytes.formatted(.byteCount(style: .file).locale(locale))
     }
 
-    static func size(_ folder: FolderSize) -> String {
-        size(folder.bytes) + (folder.partial ? " (partial)" : "")
-    }
-
     static func change(_ bytes: Int64, partial: Bool, locale: Locale = .current) -> String {
         if bytes == 0 && partial { return "not fully read" }
         return (bytes < 0 ? "−" : "+") + size(abs(bytes), locale: locale) + (partial ? " (partial)" : "")

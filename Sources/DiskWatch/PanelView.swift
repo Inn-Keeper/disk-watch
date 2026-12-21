@@ -36,7 +36,7 @@ struct PanelView: View {
             }
         }
         .padding(14)
-        .frame(width: 380)
+        .frame(width: 420)
     }
 
     @ViewBuilder private func drops(today: Date) -> some View {
@@ -62,9 +62,10 @@ struct PanelView: View {
         if let folders = watcher.history.baseline?.folders, !folders.isEmpty {
             Divider()
             SectionTitle("Biggest known folders (estimates)")
-            ForEach(folders.sorted { $0.bytes > $1.bytes }.prefix(5), id: \.name) { folder in
-                SizeRow(name: folder.name, size: Wording.size(folder))
-            }
+            let paths = Dictionary(uniqueKeysWithValues: Scanner.known.map { ($0.name, $0.path) })
+            ItemList(items: folders.sorted { $0.bytes > $1.bytes }.compactMap { folder in
+                paths[folder.name].map { DiskItem(folder, path: $0) }
+            }, firstShown: 5)
         }
     }
 
@@ -84,9 +85,7 @@ struct PanelView: View {
             Text("Finds the largest folders in your home folder and Library. Takes a few minutes, and macOS may ask for access to some folders.")
                 .font(.caption).foregroundStyle(.secondary)
         }
-        ForEach(fullScan.folders, id: \.name) { folder in
-            SizeRow(name: folder.name, size: Wording.size(folder)).textSelection(.enabled)
-        }
+        ItemList(items: fullScan.folders.map { DiskItem($0, path: $0.name) }, firstShown: 10)
     }
 }
 

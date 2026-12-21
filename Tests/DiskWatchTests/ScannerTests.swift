@@ -84,6 +84,48 @@ import Testing
         await #expect(throws: CancellationError.self) { try await task.value }
     }
 
+    @Test func contentsListFilesAndFoldersLargestFirst() async throws {
+        try write(3, to: "folder/deep/file")
+        try write(5, to: "big file")
+        try write(1, to: ".hidden")
+        let items = await Scanner.contents(of: dir.path)
+        #expect(items.map(\.name) == ["big file", "folder", ".hidden"])
+        #expect(items.map(\.isFolder) == [false, true, false])
+        #expect(items[1].path == dir.path + "/folder")
+        #expect((3_000_000...3_100_000).contains(items[1].bytes))
+        #expect((5_000_000...5_100_000).contains(items[0].bytes))
+    }
+
+    @Test func contentsMarkUnreadableFoldersAndSkipLinkTargets() async throws {
+        try write(2, to: "locked/file")
+        try FileManager.default.createSymbolicLink(at: dir.appending(path: "link"), withDestinationURL: URL(filePath: "/Applications"))
+        let locked = dir.appending(path: "locked").path
+        chmod(locked, 0)
+        defer { chmod(locked, 0o700) }
+        let items = await Scanner.contents(of: dir.path)
+        #expect(items.first { $0.name == "locked" }?.partial == true)
+        let link = try #require(items.first { $0.name == "link" })
+        #expect(!link.isFolder && link.bytes < 100_000)
+    }
+
+    /// More output than a pipe holds, which would hang if it were read only after `du` ended.
+    @Test(.timeLimit(.minutes(1))) func contentsOfAVeryFullFolder() async throws {
+        let long = String(repeating: "x", count: 200)
+        for i in 0..<600 {
+            try FileManager.default.createDirectory(at: dir.appending(path: "\(long)\(i)"), withIntermediateDirectories: false)
+        }
+        #expect(await Scanner.contents(of: dir.path).count == 600)
+    }
+
+    @Test func contentsOfAMissingFolderAreEmpty() async {
+        #expect(await Scanner.contents(of: dir.path + "/nope").isEmpty)
+    }
+
+    @Test func adviceMatchesRealFolders() {
+        let advised = Scanner.known.filter { Scanner.advice(for: $0.path) != nil }.map(\.name)
+        #expect(advised == ["iOS simulators", "Claude app and VM", "Claude Code", "Codex", "Ollama models", "Colima (Docker)"])
+    }
+
     @Test func knownFoldersAreDistinctAndDoNotOverlap() {
         let paths = Scanner.known.map(\.path)
         #expect(paths.count == 17)
