@@ -9,9 +9,17 @@ struct PanelView: View {
         VStack(alignment: .leading, spacing: 10) {
             // Changes once a day, so drop titles gain their date after midnight.
             let today = Calendar.current.startOfDay(for: .now)
-            Text(watcher.free.map { "\(Wording.size($0)) free" } ?? "Free space unavailable")
-                .font(.title2.bold())
-                .accessibilityAddTraits(.isHeader)
+            HStack {
+                Text(watcher.free.map { "\(Wording.size($0)) free" } ?? "Free space unavailable")
+                    .font(.title2.bold())
+                    .accessibilityAddTraits(.isHeader)
+                Spacer()
+                Button("Refresh", systemImage: "arrow.clockwise") { Task { await watcher.refresh() } }
+                    .labelStyle(.iconOnly)
+                    .keyboardShortcut("r")
+                    .help("Measure now (⌘R)")
+                    .disabled(watcher.isScanning)
+            }
             if let notice = watcher.notice {
                 Label(notice, systemImage: "exclamationmark.triangle").font(.callout)
             }
@@ -59,11 +67,11 @@ struct PanelView: View {
     }
 
     @ViewBuilder private var biggest: some View {
-        if let folders = watcher.history.baseline?.folders, !folders.isEmpty {
+        if !watcher.folders.isEmpty {
             Divider()
             SectionTitle("Biggest known folders (estimates)")
             let paths = Dictionary(uniqueKeysWithValues: Scanner.known.map { ($0.name, $0.path) })
-            ItemList(items: folders.sorted { $0.bytes > $1.bytes }.compactMap { folder in
+            ItemList(items: watcher.folders.sorted { $0.bytes > $1.bytes }.compactMap { folder in
                 paths[folder.name].map { DiskItem(folder, path: $0) }
             }, firstShown: 5)
         }

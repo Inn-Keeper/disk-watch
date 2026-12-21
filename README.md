@@ -9,7 +9,7 @@ A small macOS menu bar app that explains sudden drops in free disk space.
 
 *Example data.*
 
-It checks free space every minute. When 2 GB or more is lost, it measures a fixed list of AI and
+It checks free space every minute, or right away with the refresh button. When 2 GB or more is lost, it measures a fixed list of AI and
 developer folders and shows what grew, plus which tools were running at the time. It also warns once
 when free space falls below 10 GB.
 

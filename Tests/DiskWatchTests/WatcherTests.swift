@@ -112,6 +112,27 @@ private func gb(_ value: Double) -> Int64 { Int64((value * 1_000_000_000).rounde
         #expect(fake.watcher.history.reports.map(\.lost) == [gb(20)])
     }
 
+    @Test func refreshMeasuresNowAndShowsNewSizes() async {
+        let fake = Fake(); defer { fake.cleanUp() }
+        fake.folders = [FolderSize(name: "npm", bytes: gb(1), partial: false)]
+        await fake.tick(free: 20)
+        fake.folders[0].bytes = gb(1.5)
+        fake.free = gb(19.5)
+        await fake.watcher.refresh()  // seconds after the last scan, and a loss too small to report
+        #expect(fake.scans == 2)
+        #expect(fake.watcher.free == gb(19.5))
+        #expect(fake.watcher.folders.map(\.bytes) == [gb(1.5)])
+        #expect(fake.watcher.history.reports.isEmpty)
+        #expect(fake.watcher.history.baseline?.free == gb(20))
+    }
+
+    @Test func refreshDuringAScanDoesNotStartAnother() async {
+        let fake = Fake(); defer { fake.cleanUp() }
+        fake.duringScan = { await fake.watcher.refresh() }
+        await fake.tick(free: 20)
+        #expect(fake.scans == 1)
+    }
+
     @Test func failedSaveIsRetriedOnTheNextTick() async throws {
         let fake = Fake(); defer { fake.cleanUp() }
         try Data().write(to: fake.dir)

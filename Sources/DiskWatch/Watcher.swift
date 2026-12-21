@@ -6,6 +6,8 @@ import Observation
 final class Watcher {
     private(set) var free: Int64?
     private(set) var history: History
+    /// Sizes from the last scan. Newer than the baseline while a small loss is adding up.
+    private(set) var folders: [FolderSize]
     private(set) var isScanning = false
     var notice: String? { saveNotice ?? damagedNotice }
 
@@ -43,6 +45,7 @@ final class Watcher {
         self.now = now
         let loaded = store.load()
         history = loaded.history
+        folders = loaded.history.baseline?.folders ?? []
         damagedNotice = loaded.wasDamaged ? "Past history was damaged and has been set aside" : nil
     }
 
@@ -74,6 +77,12 @@ final class Watcher {
         await measure()
     }
 
+    /// Measures now, at the user's request, without waiting for a drop or the cooldown.
+    func refresh() async {
+        guard !isScanning else { return }
+        await measure()
+    }
+
     private func measure() async {
         isScanning = true
         defer { isScanning = false }
@@ -81,7 +90,7 @@ final class Watcher {
         let scanned = await scan()
         guard let free = try? readFree() else { return }
         note(free: free)
-        let folders = Rules.keepingLastSizes(scanned, from: history.baseline?.folders ?? [])
+        folders = Rules.keepingLastSizes(scanned, from: folders)
 
         let new = Baseline(date: now(), free: free, swap: readSwap(), folders: folders)
         if let old = history.baseline {
