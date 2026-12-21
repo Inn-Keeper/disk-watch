@@ -1,0 +1,100 @@
+import Foundation
+import Observation
+
+/// Reads free space every minute and measures folders only when `Rules` asks for it.
+@MainActor @Observable
+final class Watcher {
+    private(set) var free: Int64?
+    private(set) var history: History
+    private(set) var isScanning = false
+    var notice: String? { saveNotice ?? damagedNotice }
+
+    private var saveNotice: String?
+    private let damagedNotice: String?
+    private var toolsSeen: Set<String> = []
+    private var lastScanStart: Date?
+    private var alertArmed = true
+    private var timer: Timer?
+
+    private let store: Store
+    private let readFree: () throws -> Int64
+    private let readSwap: () -> Int64
+    private let readTools: () -> Set<String>
+    private let scan: @Sendable () async -> [FolderSize]
+    private let notify: (Int64) -> Void
+    private let now: () -> Date
+
+    init(
+        store: Store,
+        readFree: @escaping () throws -> Int64,
+        readSwap: @escaping () -> Int64,
+        readTools: @escaping () -> Set<String>,
+        scan: @escaping @Sendable () async -> [FolderSize],
+        notify: @escaping (Int64) -> Void,
+        now: @escaping () -> Date
+    ) {
+        self.store = store
+        self.readFree = readFree
+        self.readSwap = readSwap
+        self.readTools = readTools
+        self.scan = scan
+        self.notify = notify
+        self.now = now
+        let loaded = store.load()
+        history = loaded.history
+        damagedNotice = loaded.wasDamaged ? "Past history was damaged and has been set aside" : nil
+    }
+
+    func start() {
+        guard timer == nil else { return }
+        let timer = Timer(timeInterval: 60, repeats: true) { [weak self] _ in
+            Task { await self?.tick() }
+        }
+        timer.tolerance = 10
+        RunLoop.main.add(timer, forMode: .common)
+        self.timer = timer
+        Task { await tick() }
+    }
+
+    func tick() async {
+        guard let free = try? readFree() else { return }
+        self.free = free
+        toolsSeen.formUnion(readTools())
+
+        let alert = Rules.alert(free: free, armed: alertArmed)
+        alertArmed = alert.armed
+        if alert.notify { notify(free) }
+
+        guard !isScanning,
+              Rules.scanReason(free: free, now: now(), baseline: history.baseline, lastScanStart: lastScanStart) != nil
+        else { return }
+        await measure()
+    }
+
+    private func measure() async {
+        isScanning = true
+        defer { isScanning = false }
+        lastScanStart = now()
+        let folders = await scan()
+        guard let free = try? readFree() else { return }
+        self.free = free
+
+        let new = Baseline(date: now(), free: free, swap: readSwap(), folders: folders)
+        if let old = history.baseline {
+            if let report = Rules.report(from: old, to: new, tools: toolsSeen) {
+                history.reports.append(report)
+            } else if free < old.free {
+                return  // Too small to report yet: keep the old baseline so it adds up.
+            }
+        }
+        history.baseline = new
+        history.reports = Rules.trim(history.reports, now: now())
+        toolsSeen = []
+        do {
+            try store.save(history)
+            saveNotice = nil
+        } catch {
+            saveNotice = "Couldn't save history: \(error.localizedDescription)"
+        }
+    }
+}
