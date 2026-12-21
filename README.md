@@ -81,3 +81,7 @@ The panel's own scans run as separate low-priority `du` processes.
 
 [Design](docs/superpowers/specs/2026-12-21-disk-watch-design.md) · [Changelog](CHANGELOG.md) ·
 [Guidelines](AGENTS.md) · [Review checklist](REVIEW.md)
+
+## License
+
+[MIT](LICENSE)

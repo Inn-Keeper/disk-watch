@@ -2,6 +2,13 @@
 
 Notable changes to Disk Watch, newest first.
 
+## Unreleased
+
+### Added
+
+- MIT license.
+- Download link that always gets the newest release.
+
 ## 0.1.0 - 2026-12-21
 
 ### Added
