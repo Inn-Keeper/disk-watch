@@ -55,7 +55,7 @@ Measured for 0.1.0 on an Apple silicon Mac with macOS 26:
 
 | | Measured | Limit |
 |---|---|---|
-| App size | 1.4 MB | 10 MB |
+| App size | 1.5 MB | 10 MB |
 | Memory, after launch / after using the panel | 16 MB / 30 MB | 50 MB |
 | CPU with the panel closed | 0.04% | close to 0% |
 
