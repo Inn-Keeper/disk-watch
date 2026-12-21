@@ -15,9 +15,22 @@ concurrency:
 
 jobs:
   test:
-    runs-on: macos-26
-    timeout-minutes: 15
+    # The oldest supported macOS, an Intel Mac, and the newest.
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [macos-14, macos-15-intel, macos-26]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@v7
       - run: swift test
       - run: scripts/build-app.sh
+      - name: The built app starts, measures and quits
+        run: |
+          open "build/Disk Watch.app"
+          history="$HOME/Library/Application Support/DiskWatch/history.json"
+          for _ in $(seq 60); do [ -s "$history" ] && break; sleep 2; done
+          cat "$history"
+          pgrep -x DiskWatch
+          pkill -x DiskWatch
