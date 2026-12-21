@@ -1,0 +1,153 @@
+import ServiceManagement
+import SwiftUI
+
+struct PanelView: View {
+    let watcher: Watcher
+    let fullScan: FullScan
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            Text(watcher.free.map { "\(Wording.size($0)) free" } ?? "Free space unavailable")
+                .font(.title2.bold())
+                .accessibilityAddTraits(.isHeader)
+            if let notice = watcher.notice {
+                Label(notice, systemImage: "exclamationmark.triangle").font(.callout)
+            }
+            if watcher.isScanning {
+                HStack { ProgressView().controlSize(.small); Text("Measuring folders…") }
+            }
+            Divider()
+            ScrollView {
+                VStack(alignment: .leading, spacing: 12) {
+                    drops
+                    biggest
+                    fullScanSection
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+            }
+            .frame(height: 380)
+            Divider()
+            HStack {
+                LoginToggle()
+                Spacer()
+                Button("Quit") { NSApplication.shared.terminate(nil) }
+            }
+        }
+        .padding(14)
+        .frame(width: 380)
+    }
+
+    @ViewBuilder private var drops: some View {
+        let reports = watcher.history.reports
+        if let latest = reports.last {
+            DropView(report: latest)
+            if reports.count > 1 {
+                DisclosureGroup("Past drops (\(reports.count - 1))") {
+                    LazyVStack(alignment: .leading, spacing: 10) {
+                        ForEach(Array(reports.dropLast().reversed().enumerated()), id: \.offset) { _, report in
+                            DropView(report: report)
+                        }
+                    }
+                    .padding(.top, 6)
+                }
+            }
+        } else {
+            Text("No drops recorded yet").foregroundStyle(.secondary)
+        }
+    }
+
+    @ViewBuilder private var biggest: some View {
+        if let folders = watcher.history.baseline?.folders, !folders.isEmpty {
+            Divider()
+            SectionTitle("Biggest known folders (estimates)")
+            ForEach(folders.sorted { $0.bytes > $1.bytes }.prefix(5), id: \.name) { folder in
+                SizeRow(name: folder.name, size: Wording.size(folder))
+            }
+        }
+    }
+
+    @ViewBuilder private var fullScanSection: some View {
+        Divider()
+        HStack {
+            SectionTitle("Full scan")
+            Spacer()
+            if let progress = fullScan.progress {
+                Text("\(progress.done) of \(progress.total)").monospacedDigit()
+                Button("Cancel") { fullScan.cancel() }.accessibilityLabel("Cancel full scan")
+            } else {
+                Button("Start") { fullScan.start() }.accessibilityLabel("Start full scan")
+            }
+        }
+        if fullScan.folders.isEmpty {
+            Text("Finds the largest folders in your home folder and Library. Takes a few minutes, and macOS may ask for access to some folders.")
+                .font(.caption).foregroundStyle(.secondary)
+        }
+        ForEach(fullScan.folders, id: \.name) { folder in
+            SizeRow(name: folder.name, size: Wording.size(folder)).textSelection(.enabled)
+        }
+    }
+}
+
+private struct DropView: View {
+    let report: DropReport
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 4) {
+            SectionTitle(Wording.dropTitle(lost: report.lost, since: report.start, now: .now))
+            ForEach(report.changes, id: \.name) { change in
+                SizeRow(name: change.name, size: Wording.change(change.bytes, partial: change.partial))
+            }
+            if abs(report.unexplained) >= Rules.smallestListed {
+                SizeRow(name: Wording.unexplained(report.unexplained),
+                        size: Wording.change(report.unexplained, partial: false))
+            }
+            if !report.tools.isEmpty {
+                Text("Running: \(report.tools.joined(separator: ", "))").font(.callout).padding(.top, 2)
+                Text("Running at the time, not proof of cause").font(.caption).foregroundStyle(.secondary)
+            }
+        }
+    }
+}
+
+private struct SectionTitle: View {
+    let text: String
+    init(_ text: String) { self.text = text }
+    var body: some View { Text(text).font(.headline).accessibilityAddTraits(.isHeader) }
+}
+
+private struct SizeRow: View {
+    let name: String
+    let size: String
+
+    var body: some View {
+        HStack(alignment: .firstTextBaseline) {
+            Text(name).fixedSize(horizontal: false, vertical: true)
+            Spacer()
+            Text(size).monospacedDigit().layoutPriority(1)
+        }
+        .accessibilityElement(children: .combine)
+    }
+}
+
+private struct LoginToggle: View {
+    @State private var isOn = SMAppService.mainApp.status == .enabled
+    @State private var problem: String?
+
+    var body: some View {
+        VStack(alignment: .leading) {
+            Toggle("Open at login", isOn: Binding(get: { isOn }, set: { change(to: $0) }))
+            if let problem { Text(problem).font(.caption) }
+        }
+        .onAppear { isOn = SMAppService.mainApp.status == .enabled }
+    }
+
+    private func change(to wanted: Bool) {
+        do {
+            if wanted { try SMAppService.mainApp.register() } else { try SMAppService.mainApp.unregister() }
+            problem = SMAppService.mainApp.status == .requiresApproval ? "Allow it in System Settings > Login Items" : nil
+        } catch {
+            problem = error.localizedDescription
+        }
+        isOn = SMAppService.mainApp.status == .enabled
+    }
+}
