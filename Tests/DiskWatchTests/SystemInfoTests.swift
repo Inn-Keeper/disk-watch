@@ -15,6 +15,7 @@ import Testing
 private let toolCases: [(String, Set<String>)] = [
     ("/Applications/Claude.app/Contents/MacOS/Claude", ["Claude"]),
     ("/Users/x/.vscode/extensions/anthropic.claude-code/resources/native-binary/claude", ["Claude"]),
+    ("/Users/x/.local/share/claude/versions/2.1.330", ["Claude"]),
     ("/Applications/ChatGPT.app/Contents/Resources/codex-cli/CodexCLI.app/Contents/MacOS/codex", ["ChatGPT", "Codex"]),
     ("/Applications/Visual Studio Code.app/Contents/MacOS/Electron", ["VS Code"]),
     ("/Applications/Cursor.app/Contents/MacOS/Cursor", ["Cursor"]),

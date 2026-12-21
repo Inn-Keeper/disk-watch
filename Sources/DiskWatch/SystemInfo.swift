@@ -47,6 +47,8 @@ enum SystemInfo {
         for path in paths {
             let parts = path.split(separator: "/").map(String.init)
             for part in parts { if let tool = toolApps[part] { found.insert(tool) } }
+            // Claude Code's own installer names the program after its version: claude/versions/2.1.330
+            if parts.suffix(3).starts(with: ["claude", "versions"]) { found.insert("Claude") }
             if let last = parts.last, let tool = toolExecutables[last] { found.insert(tool) }
         }
         return found
