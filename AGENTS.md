@@ -78,7 +78,8 @@ attributed to the repository owner only: no AI co-author trailers or "generated 
 
 1. Set the version in `scripts/build-app.sh` and move the changelog entry under it.
 2. Run `swift test` and `scripts/build-app.sh`.
-3. Tag `vX.Y.Z` and attach the zipped app to the GitHub release.
+3. Tag `vX.Y.Z` and attach `build/Disk-Watch.zip` to the GitHub release. Keep that name: the README's
+   download link depends on it.
 
 ## Review Expectations
 

@@ -33,7 +33,8 @@ PLIST
 codesign --force --sign - "$app"
 echo "Built $app"
 
-zip="build/Disk-Watch-$version.zip"
+# No version in the name, so the README's download link always gets the newest release.
+zip="build/Disk-Watch.zip"
 rm -f "$zip"
 ditto -c -k --keepParent "$app" "$zip"
 echo "Zipped $zip"

@@ -21,14 +21,20 @@ times in `~/Library/Application Support/DiskWatch/`.
 
 ## Install
 
-Needs macOS 14 or later, on Apple silicon or Intel.
+**[Download Disk Watch](https://github.com/Inn-Keeper/disk-watch/releases/latest/download/Disk-Watch.zip)**
+(macOS 14 or later, Apple silicon or Intel)
 
-1. Download `Disk-Watch-0.1.0.zip` from [Releases](https://github.com/Inn-Keeper/disk-watch/releases) and unzip it.
-2. Move `Disk Watch.app` to `/Applications` and open it. The free space appears in the menu bar.
-3. The app isn't notarized, so macOS blocks it the first time: go to System Settings > Privacy &
-   Security and choose Open Anyway. New versions may need this again.
+1. Unzip it and move `Disk Watch.app` to your Applications folder.
+2. Open it. macOS blocks it the first time, because the app isn't notarized by Apple.
+3. Go to System Settings > Privacy & Security, scroll down and choose Open Anyway. New versions may
+   need this again.
+4. Click the free space in the menu bar and turn on "Open at login".
 
-This also works for any other Mac you copy the app to.
+### Use it on another Mac
+
+Download it there, or copy `Disk Watch.app` over with AirDrop or a USB drive, then follow the same
+steps. Each Mac keeps its own history and starts with its own measurements. A Mac managed by an
+employer may not allow the app.
 
 ## Build
 
