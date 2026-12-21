@@ -9,7 +9,7 @@ if [[ "${1:-}" == "--native" ]]; then arch=(--arch "$(uname -m)"); fi
 swift build -c release "${arch[@]}"
 bin="$(swift build -c release "${arch[@]}" --show-bin-path)/DiskWatch"
 
-version=0.1.0
+version=0.1.1
 app="build/Disk Watch.app"
 rm -rf "$app"
 mkdir -p "$app/Contents/MacOS"
